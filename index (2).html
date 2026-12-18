@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operation Silent Signal</title>
+<meta name="claude:search" content="An interactive classroom simulator for teaching mobile phone forensics: a fictional jewellery-theft case, a virtual seized phone and SIM card, a simulated forensic extraction tool with PIN and PUK prompts, and operator call detail records plotted on a tower map. Students learn SIM, IMSI, ICCID, ESN, IMEI, PUK, MSC, SMS, CDMA, GSM, EDGE and CDR through the investigation. Steel-grey control-room look with red accents, tabbed like a forensic software suite, with a glossary, number checkers and a quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#23292e);--card:light-dark(#fff,#1d2226);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4a535b,#a3adb5);--line:light-dark(#b9c2c9,#38414a);--red:#e8251a;--redbg:light-dark(#fde5e3,#3a1714);--ok:light-dark(#1d6b3a,#6fd39a);--scr:#101315;--scrink:#e9eef2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0 0 .4em}
+h2{font-size:clamp(26px,4vw,38px)}h3{font-size:19px}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,monospace}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;background:var(--panel)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--panel);border-bottom:4px solid var(--red)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;padding-block:22px 18px}
+header h1{font-size:clamp(30px,5vw,50px);margin:0}
+header p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.case-no{font-family:"JetBrains Mono",monospace;font-size:14px;background:var(--red);color:#fff;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav{position:sticky;top:0;z-index:5;background:var(--ink);}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}
+nav a{flex:none;color:var(--bg);text-decoration:none;padding:10px 14px;border-radius:6px;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--red);color:#fff}
+main section{display:none;padding:28px 0 48px}main section.on{display:block}
+</style>
+<header><div class="wrap">
+  <div>
+    <h1>Operation Silent Signal</h1>
+    <p>A mobile forensics classroom simulator. Solve a fictional theft using a seized phone, its SIM card, a simulated extraction tool and the operator's call detail records.</p>
+  </div>
+  <span class="case-no">FIR 412/2026 · Navpur Police</span>
+</div></header>
+<nav aria-label="Lesson sections"><div class="wrap" id="tabs"></div></nav>
+
+<main class="wrap">
+
+<!-- CASE -->
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.story p{max-width:68ch}
+.board{background:var(--panel);border-radius:12px;padding:18px}
+.ev{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border:0}
+.ev b.tag{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;background:var(--ink);color:var(--bg);font-family:"JetBrains Mono",monospace}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;font-weight:700}
+.alibi{border-left:4px solid var(--red);background:var(--redbg);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+</style>
+<section id="case">
+<div class="grid2">
+  <div class="story">
+    <h2>The Lakeview Market break-in</h2>
+    <p class="note">Fictional case. All names, places, operators and numbers are invented for teaching.</p>
+    <p><b>12 November 2026, 01:40.</b> The back gate of <b>Shree Ratna Jewellers</b> in Lakeview Market, Navpur, is forced open. Gold worth ₹38 lakh is taken. The alarm was switched off from inside, and the night guard, <b>Suresh</b>, says he was asleep.</p>
+    <p><b>06:10.</b> Patrol officers stop <b>Rohan Mehra</b>, 27, at Navpur bus stand. CCTV from the market shows a man of his build near the back gate. In his bag they find a smartphone and a cheap basic phone. A loose SIM carrier card is in his wallet.</p>
+    <div class="alibi"><b>Rohan's statement:</b> "I was at home in Sector 9 all night. That basic phone isn't mine. I won't give you my SIM PIN."</div>
+    <p>Your job as the digital forensics team is to read the SIM card and handsets with the forensic tool, decode the identifiers, and match them against the operator's CDRs to test the alibi. Who did Rohan talk to? Where was his phone at 01:40? Is the guard involved?</p>
+  </div>
+  <div>
+    <div class="board">
+      <h3>Seized evidence</h3>
+      <div class="ev"><b class="tag">A</b><div><b>Handset A</b>: "Kestrel K5" smartphone (GSM/EDGE/LTE), with a Navtel SIM card inside. SIM is PIN-locked.</div></div>
+      <div class="ev"><b class="tag">B</b><div><b>Handset B</b>: "Orbit C120" basic phone (CDMA). No SIM slot. Label under the battery.</div></div>
+      <div class="ev"><b class="tag">C</b><div><b>SIM carrier card</b>: the plastic card the SIM was originally snapped out of. Has a scratch-off panel.</div></div>
+      <div class="ev"><b class="tag">D</b><div><b>Operator reply</b>: CDRs from Navtel (GSM) and Orbitel (CDMA), obtained through a legal notice.</div></div>
+    </div>
+    <h3 style="margin-top:24px">Lesson flow for the board</h3>
+    <ol class="steps">
+      <li><div><b>Evidence:</b> dial <code>*#06#</code> on the virtual phone for the IMEI. Show the SIM's printed ICCID and the ESN label.</div></li>
+      <li><div><b>Forensic tool:</b> read the SIM. Try wrong PINs until it blocks, then scratch the carrier card for the PUK.</div></li>
+      <li><div><b>Results:</b> decode the IMSI, read the phonebook, SMS (including a deleted one), last dialled numbers and last location.</div></li>
+      <li><div><b>Handsets:</b> extract Handset A (IMEI, call log) and Handset B (ESN, CDMA calls).</div></li>
+      <li><div><b>CDR analysis:</b> follow the phone tower by tower and break the alibi.</div></li>
+      <li><div><b>Network + Concepts + Quiz:</b> explain the MSC, SMS path, GSM vs CDMA, EDGE. Then test the class.</div></li>
+    </ol>
+    <p class="note">Teacher only: the suspect's real SIM PIN is <span class="mono">2580</span>, if you want to show a successful unlock instead.</p>
+  </div>
+</div>
+</section>
+
+<!-- EVIDENCE -->
+<style>
+.evgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:820px){.evgrid{grid-template-columns:minmax(0,1fr)}}
+.phone{width:280px;max-width:100%;margin:0 auto;background:#1b1f23;border-radius:38px;padding:16px 14px 20px;box-shadow:0 0 0 3px #4a5258 inset,0 18px 40px #0004}
+.phone .cam{width:70px;height:8px;border-radius:6px;background:#000;margin:0 auto 10px}
+.pscr{background:linear-gradient(#20303a,#0d1418);border-radius:22px;color:#fff;padding:16px 14px;min-height:430px;display:flex;flex-direction:column}
+.pbar{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+.pdisp{font-family:"JetBrains Mono",monospace;font-size:28px;text-align:center;min-height:46px;margin:22px 0 12px;letter-spacing:2px;overflow-wrap:anywhere}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{background:#ffffff1a;border:0;color:#fff;font-size:22px;border-radius:50%;aspect-ratio:1;min-height:52px;padding:0}
+.pad button:active{background:#ffffff40}
+.prow{display:flex;justify-content:center;gap:12px;margin-top:12px}
+.prow button{background:#ffffff1a;border:0;color:#fff;border-radius:20px;font-size:14px}
+.imei-pop{background:#fff;color:#111;border-radius:12px;padding:14px;margin-top:8px;font-size:14px}
+.imei-pop b{display:block;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:1px}
+.cards{display:grid;gap:24px}
+.sim-svg{width:100%;max-width:560px;height:auto;display:block}
+.flip{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.lbl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.dec{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.dec span{padding:6px 8px;border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:15px;text-align:center}
+.dec small{display:block;font-family:Inter,sans-serif;font-size:11px;opacity:.85}
+.c1{background:#e8251a;color:#fff}.c2{background:#0d0f11;color:#fff}.c3{background:#5c6b77;color:#fff}.c4{background:#b9c2c9;color:#0d0f11}
+</style>
+<section id="evidence">
+<h2>Evidence on the bench</h2>
+<p class="note" style="margin-top:-6px">Sample data. Tap the keypad, flip the SIM, and scratch the carrier card.</p>
+<div class="evgrid">
+  <div>
+    <div class="phone" aria-label="Virtual Handset A">
+      <div class="cam"></div>
+      <div class="pscr">
+        <div class="pbar"><span>NAVTEL &nbsp;E</span><span id="pclock">06:14</span></div>
+        <div class="pdisp" id="pdisp" aria-live="polite"></div>
+        <div class="pad" id="pad"></div>
+        <div class="prow"><button id="pclr">Clear</button><button id="pcall">Call</button></div>
+        <div id="ppop"></div>
+      </div>
+    </div>
+    <p class="note" style="text-align:center">Handset A · "Kestrel K5" · try <span class="mono">*#06#</span>. The "E" in the status bar means it's on EDGE.</p>
+  </div>
+  <div class="cards">
+    <div class="lbl">
+      <h3>Evidence C: the SIM card and its carrier card</h3>
+      <div class="flip"><button id="simFront" class="pri" aria-pressed="true">SIM front</button><button id="simBack" aria-pressed="false">Carrier card back</button><button id="scratch">Scratch to reveal PUK</button></div>
+      <div id="simArt"></div>
+      <p class="note" id="simCap"></p>
+    </div>
+    <div class="lbl">
+      <h3>The ICCID printed on the SIM, decoded</h3>
+      <div class="dec">
+        <span class="c1">89<small>Telecom (MII)</small></span><span class="c2">91<small>India</small></span><span class="c3">977<small>Issuer: Navtel</small></span><span class="c4">02611000452<small>Card serial</small></span><span class="c1">6<small>Luhn check</small></span>
+      </div>
+      <p class="note">The ICCID identifies the <b>card</b>. It's printed on the plastic and can be read electronically without the PIN.</p>
+    </div>
+    <div class="lbl">
+      <h3>Evidence B: label under the CDMA phone's battery</h3>
+      <svg viewBox="0 0 520 170" class="sim-svg" role="img" aria-label="Handset B battery label with ESN">
+        <rect x="2" y="2" width="516" height="166" rx="10" fill="#f4f4ef" stroke="#888"/>
+        <text x="20" y="34" font-family="Inter Tight,sans-serif" font-weight="700" font-size="20" fill="#111">ORBIT C120 · CDMA 800</text>
+        <text x="20" y="66" font-family="JetBrains Mono,monospace" font-size="17" fill="#111">ESN (HEX): 9F3A21C7</text>
+        <text x="20" y="92" font-family="JetBrains Mono,monospace" font-size="17" fill="#111">ESN (DEC): 159 03809735</text>
+        <text x="20" y="118" font-family="Inter,sans-serif" font-size="13" fill="#444">No SIM. Number (MDN) is programmed into the handset by the operator.</text>
+        <g id="barcode"></g>
+      </svg>
+      <div class="dec"><span class="c1">9F<small>Manufacturer code</small></span><span class="c2">3A21C7<small>Serial (24 bits)</small></span></div>
+      <p class="note">ESN is 32 bits. In decimal it's written as the 3-digit maker code (9F = 159) plus the 8-digit serial (3A21C7 = 03809735).</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- TOOL -->
+<style>
+.tool{background:var(--scr);color:var(--scrink);border-radius:12px;overflow:hidden;border:1px solid #2d343a}
+.tbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:#1d2328;border-bottom:1px solid #2d343a}
+.tbar b{font-family:"Inter Tight",sans-serif;font-size:18px}
+.tbar .note{color:#9aa6af}
+.tbody{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);min-height:520px}
+@media(max-width:760px){.tbody{grid-template-columns:minmax(0,1fr)}}
+.tside{background:#161b1f;border-right:1px solid #2d343a;padding:14px}
+.tside h4{margin:4px 0 8px;font-size:12px;color:#9aa6af;font-weight:500}
+.dev{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--scrink);margin-bottom:6px}
+.dev[aria-pressed=true]{background:#2a3238;border-color:#e8251a}
+.dev small{display:block;color:#9aa6af;font-size:12px}
+.tmain{padding:20px;display:flex;flex-direction:column;gap:14px}
+.tmain button{background:#2a3238;color:var(--scrink);border-color:#3b444b}
+.tmain button.pri{background:var(--red);border-color:var(--red);color:#fff}
+.tmain input{background:#0b0e10;color:#fff;border-color:#3b444b;font-family:"JetBrains Mono",monospace;letter-spacing:3px;width:12em}
+.dots{display:flex;gap:6px}.dots i{width:16px;height:16px;border-radius:50%;background:#e8251a}.dots i.u{background:#3b444b}
+.log{background:#0b0e10;border-radius:8px;padding:12px;font:13px/1.6 "JetBrains Mono",monospace;color:#b7c4cc;max-height:220px;overflow:auto;white-space:pre-wrap}
+.prog{height:10px;background:#2a3238;border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;background:var(--red);width:0;transition:width .2s}
+.rtabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #2d343a;padding-bottom:8px}
+.rtabs button{font-size:14px}.rtabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.tmain table th{background:#1d2328;color:#cfd8de}.tmain table td,.tmain table th{border-color:#2d343a}
+.kv{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:0}
+.kv div{padding:8px 0;border-bottom:1px solid #2d343a}.kv div:nth-child(odd){color:#9aa6af;font-size:14px}
+.kv .mono{color:#fff}
+.alert{background:#3a1714;border:1px solid #e8251a;border-radius:8px;padding:12px 14px}
+.okb{background:#123222;border:1px solid #2f8a57;border-radius:8px;padding:12px 14px}
+.teach{background:#1d2328;border-left:3px solid #e8251a;padding:10px 14px;font-size:14px;color:#cfd8de;border-radius:0 8px 8px 0}
+.hl{color:#ff6b61;font-weight:600}
+#report{white-space:pre-wrap;font:13px/1.55 "JetBrains Mono",monospace;background:#0b0e10;padding:14px;border-radius:8px;max-height:380px;overflow:auto}
+</style>
+<section id="tool">
+<h2>Forensic extraction</h2>
+<p class="note" style="margin-top:-6px">A simulated tool that follows the MOBILedit Forensic workflow: choose the evidence, connect it, unlock, extract, review, hash, report. It is not the real software.</p>
+<div class="tool">
+  <div class="tbar"><b>PhoneScope Forensic</b><span class="note">Classroom simulator · Case FIR 412/2026 · Examiner: Cyber Cell Navpur</span></div>
+  <div class="tbody">
+    <div class="tside">
+      <h4>Evidence items</h4>
+      <div id="devlist"></div>
+      <h4 style="margin-top:18px">Connection</h4>
+      <p class="note" style="color:#9aa6af" id="conn">Nothing connected</p>
+    </div>
+    <div class="tmain" id="tmain"></div>
+  </div>
+</div>
+</section>
+
+<!-- CDR -->
+<style>
+.cdrtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.cdrtop{grid-template-columns:minmax(0,1fr)}}
+.map{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.map svg{width:100%;height:auto;display:block}
+.find{background:var(--panel);border-radius:12px;padding:16px}
+.find li{margin-bottom:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+tr.crime td{background:var(--redbg)}
+tbody tr{cursor:pointer}tbody tr.sel td{outline:2px solid var(--red);outline-offset:-2px}
+.ty{font-family:"JetBrains Mono",monospace;font-size:12px;padding:2px 6px;border-radius:4px;background:var(--panel);white-space:nowrap}
+</style>
+<section id="cdr">
+<h2>The phone was at the market, not at home</h2>
+<p style="max-width:70ch">Navtel's CDR for Rohan's number <span class="mono">+91 90000 41827</span> puts the SIM, inside Handset A, on the Lakeview Market tower from 01:09 to 01:52. The break-in was at 01:40. Click a row to see the serving tower on the map.</p>
+<div class="cdrtop">
+  <div class="map"><svg id="map" viewBox="0 0 600 380" role="img" aria-label="Schematic map of Navpur towers and the phone's path"></svg></div>
+  <div class="find">
+    <h3>What the CDR proves</h3>
+    <ul>
+      <li><b>Same SIM, same handset:</b> every row shows IMSI <span class="mono">404770123456789</span> and IMEI <span class="mono">352911064827134</span>, which match the SIM and Handset A.</li>
+      <li><b>Location:</b> cell 12093 (Lakeview Market, about 300 m from the shop) from 01:09 to 01:52. The alibi says Sector 9.</li>
+      <li><b>Accomplice:</b> calls and SMS with <span class="mono">+91 90000 55213</span>, saved on the SIM as "Guddu".</li>
+      <li><b>Loot route:</b> at 02:31 the phone is in Sector 4 Industrial Area, matching the deleted SMS about the godown.</li>
+      <li><b>Inside help:</b> the CDMA burner (ESN <span class="mono">9F3A21C7</span>) called the guard Suresh at 00:58 and got a call back at 01:47.</li>
+    </ul>
+    <p class="note">A CDR gives the serving tower, not an exact GPS point. It places the phone in that tower's coverage area.</p>
+  </div>
+</div>
+<div class="seg" role="group" aria-label="Which CDR"><button id="cdrA" aria-pressed="true">Navtel GSM: Rohan's SIM</button><button id="cdrB" aria-pressed="false">Orbitel CDMA: burner (Handset B)</button></div>
+<div class="scroll"><table id="cdrT"></table></div>
+<p class="note">Sample records. MOC = outgoing call, MTC = incoming call, SMS-MO/MT = sent/received SMS, LU = location update, DATA = EDGE data session.</p>
+</section>
+
+<!-- NETWORK -->
+<style>
+.netwrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.netwrap{grid-template-columns:minmax(0,1fr)}}
+#net{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#net .n rect{fill:var(--panel);stroke:var(--line);stroke-width:2}
+#net .n text{fill:var(--ink);font:600 15px Inter,sans-serif}
+#net .n .s{font:400 11px Inter,sans-serif;fill:var(--mute)}
+#net .n{cursor:pointer}
+#net .n.on rect{fill:var(--red);stroke:var(--red)}#net .n.on text{fill:#fff}
+#net line,#net path{stroke:var(--mute);stroke-width:2;fill:none}
+#net .lk.on{stroke:var(--red);stroke-width:4}
+.ninfo{background:var(--panel);border-radius:12px;padding:16px;min-height:200px}
+</style>
+<section id="network">
+<h2>How the call, SMS and data travelled</h2>
+<p style="max-width:70ch">The CDR exists because every call and SMS passes through the operator's <b>MSC</b>. Trace each path or tap a box to explain it.</p>
+<div class="seg" role="group" aria-label="Trace"><button data-tr="call">Trace the 01:09 call</button><button data-tr="sms">Trace the 01:12 SMS</button><button data-tr="data">Trace the EDGE data</button><button data-tr="cdma">Trace the CDMA burner call</button></div>
+<div class="netwrap">
+  <svg id="net" viewBox="0 0 760 460" role="img" aria-label="GSM and CDMA network diagram"></svg>
+  <div class="ninfo" id="ninfo" aria-live="polite"><h3>Pick a trace</h3><p>Each step lights up a box and explains what happens there, and what record or evidence it leaves behind.</p></div>
+</div>
+</section>
+
+<!-- CONCEPTS -->
+<style>
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.cc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.cc h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cc h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.cc p{margin:.3em 0}
+.cc .case{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:14px}
+.cc .case b{color:var(--red)}
+.checker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:24px 0}
+@media(max-width:800px){.checker{grid-template-columns:minmax(0,1fr)}}
+.chk{background:var(--panel);border-radius:12px;padding:16px}
+.chk input{width:100%;font-family:"JetBrains Mono",monospace}
+.bars{display:grid;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:22px;background:var(--red);border-radius:4px;color:#fff;font-style:normal;font-size:12px;padding:2px 8px;white-space:nowrap}
+.sizes{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-top:10px}
+.sizes div{text-align:center;font-size:12px}
+.sizes span{display:block;background:linear-gradient(135deg,#d9b44a,#a37d1f);border-radius:3px;margin:0 auto 4px}
+</style>
+<section id="concepts">
+<h2>The thirteen concepts, each tied to the case</h2>
+<p class="note" style="margin-top:-6px">Each card says what the term is, its format, and where it showed up in Operation Silent Signal.</p>
+<div class="checker">
+  <div class="chk">
+    <h3>Check digit tester: IMEI or ICCID</h3>
+    <p class="note">Both end in a Luhn check digit. Change one digit and watch it fail. A wrong check digit can expose a typo or a faked number.</p>
+    <input id="luhnIn" value="352911064827134" inputmode="numeric" aria-label="Number to check">
+    <p id="luhnOut" aria-live="polite"></p>
+  </div>
+  <div class="chk">
+    <h3>IMSI decoder</h3>
+    <p class="note">MCC (3) + MNC (2 or 3) + MSIN. India uses MCC 404 and 405.</p>
+    <input id="imsiIn" value="404770123456789" inputmode="numeric" aria-label="IMSI to decode">
+    <div class="dec" id="imsiOut"></div>
+  </div>
+</div>
+<div class="cgrid" id="cgrid"></div>
+</section>
+
+<!-- QUIZ -->
+<style>
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.q p{font-weight:600;margin:0 0 10px}
+.q label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;min-height:44px;cursor:pointer}
+.q label:hover{background:var(--panel)}
+.q input{min-height:auto;width:20px;height:20px}
+.q .fb{font-size:14px;margin-top:6px}
+.q.right{border-color:var(--ok)}.q.wrong{border-color:var(--red)}
+.score{position:sticky;bottom:12px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.score button{background:var(--red);color:#fff;border-color:var(--red)}
+</style>
+<section id="quiz">
+<h2>Case review quiz</h2>
+<p class="note" style="margin-top:-6px">Answer on the board with the class. Feedback appears as soon as you pick.</p>
+<div id="qs"></div>
+<div class="score"><span id="scoreTxt">0 of 0 answered</span><button id="qreset">Reset quiz</button></div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- DATA ---------- */
+const SIM={iccid:'8991977026110004526',imsi:'404770123456789',msisdn:'+91 90000 41827',spn:'NAVTEL',pin:'2580',puk:'47120983',
+ tmsi:'7C2E19A4',lai:'404-77-4120',phase:'USIM (3G/4G capable)',
+ adn:[['1','Maa','+91 90000 10001'],['2','Bhai','+91 90000 22870'],['3','Guddu','+91 90000 55213'],['4','Raju Mechanic','+91 90000 31452'],['5','Office','+91 90000 60218'],['6','Pizza Corner','+91 90000 90090']],
+ sms:[
+  ['1','Read (01)','Received','+91 90000 55213 (Guddu)','11-11-2026 22:47','Kal raat pakka? Back gate wala scene.'],
+  ['2','Read (01)','Received','+91 90000 55213 (Guddu)','12-11-2026 01:12','Gaadi 1:15 pe back gate. Phone band rakhna.'],
+  ['3','Sent (05)','Sent','+91 90000 55213 (Guddu)','12-11-2026 01:13','Ok. 5 min.'],
+  ['4','Free (00) DELETED','Received','+91 90000 55213 (Guddu)','12-11-2026 02:31','Maal Sector 4 godown me rakh diya. Kal baat.'],
+  ['5','Read (01)','Received','NAVTEL','12-11-2026 06:00','Your data pack expires today. Recharge now.']],
+ lnd:[['1','+91 90000 10001 (Maa)'],['2','+91 90000 55213 (Guddu)'],['3','+91 90000 55213 (Guddu)']]};
+const HA={model:'Kestrel K5',imei:'352911064827134',tac:'35291106',sn:'482713',os:'Android 14',net:'GSM 900/1800, EDGE, LTE',
+ calls:[['Outgoing','+91 90000 55213 (Guddu)','12-11 01:09','0:42'],['Outgoing','+91 90000 10001 (Maa)','12-11 03:15','1:35'],['Incoming','+91 90000 55213 (Guddu)','11-11 21:05','2:10']],
+ extra:[['Photo','IMG_2041.jpg','11-11 18:20','Back gate of Shree Ratna Jewellers'],['Browser','maps: "Lakeview Market back lane"','12-11 01:31','Over EDGE (2G data)']]};
+const HB={model:'Orbit C120',esnH:'9F3A21C7',esnD:'15903809735',mdn:'+91 90000 77340',min:'9000077340',net:'CDMA 800 (no SIM)',
+ calls:[['Outgoing','+91 90000 63308 (no name)','12-11 00:58','1:15'],['Incoming','+91 90000 63308 (no name)','12-11 01:47','0:20']]};
+const TW={home:[90,300,'Sector 9 Housing','30411 / LAC 4180'],ring:[250,220,'Ring Road Flyover','21877 / LAC 4150'],lake:[430,110,'Lakeview Market','12093 / LAC 4120'],lakeE:[520,150,'Lakeview East','12094 / LAC 4120'],sec4:[470,320,'Sector 4 Industrial','44610 / LAC 4300']};
+const CDR_A=[
+ ['22:47:10','SMS-MT','+91 90000 55213','','home','GSM'],
+ ['23:30:02','DATA','','640 s · 1.2 MB','home','EDGE'],
+ ['00:41:55','LU','','','ring','GSM'],
+ ['01:09:33','MOC','+91 90000 55213','42 s','lake','GSM'],
+ ['01:12:08','SMS-MT','+91 90000 55213','','lake','GSM'],
+ ['01:13:40','SMS-MO','+91 90000 55213','','lake','GSM'],
+ ['01:31:20','DATA','','210 s · 0.4 MB','lake','EDGE'],
+ ['01:52:04','LU','','','lakeE','GSM'],
+ ['02:31:44','SMS-MT','+91 90000 55213','','sec4','GSM'],
+ ['03:15:02','MOC','+91 90000 10001','95 s','home','GSM'],
+ ['03:20:47','DETACH','','Phone switched off','home','GSM']];
+const CDR_B=[
+ ['00:58:12','MOC','+91 90000 63308','75 s','lake','CDMA'],
+ ['01:47:30','MTC','+91 90000 63308','20 s','lake','CDMA']];
+
+/* ---------- STATE ---------- */
+let S={tab:'case',scr:false,simSide:'front',tool:{dev:null,stage:{},pinLeft:3,pukLeft:10,view:'info'},cdr:'A',sel:-1,quiz:{}};
+const save=()=>window.claude?.hot?.snapshot?.(()=>S);
+
+/* ---------- TABS ---------- */
+const TABS=[['case','Case file'],['evidence','Evidence'],['tool','Forensic tool'],['cdr','CDR analysis'],['network','Network'],['concepts','Concepts'],['quiz','Quiz']];
+$('tabs').innerHTML=TABS.map(([id,t])=>`<a href="#${id}" data-t="${id}">${t}</a>`).join('');
+function show(id){
+  if(!TABS.some(t=>t[0]===id))id='case';
+  S.tab=id;
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===id));
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.t===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  save();
+}
+addEventListener('hashchange',()=>{show(location.hash.slice(1));scrollTo(0,0)});
+
+/* ---------- PHONE ---------- */
+let dial='';
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','*','0','#'].map(k=>`<button data-k="${k}" aria-label="${k}">${k}</button>`).join('');
+function drawPhone(){
+  $('pdisp').textContent=dial||' ';
+  if(dial==='*#06#'){
+    $('ppop').innerHTML=`<div class="imei-pop">IMEI<b>${HA.imei.slice(0,2)} ${HA.imei.slice(2,8)} ${HA.imei.slice(8,14)} ${HA.imei.slice(14)}</b><span style="font-size:12px">TAC ${HA.tac} · Serial ${HA.sn} · Check ${HA.imei.slice(14)}</span><br><span style="font-size:12px">This number belongs to the <strong>handset</strong>, not the SIM.</span></div>`;
+  }else $('ppop').innerHTML='';
+}
+$('pad').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;dial=(dial+k).slice(-14);drawPhone()});
+$('pclr').addEventListener('click',()=>{dial='';drawPhone()});
+$('pcall').addEventListener('click',()=>{$('ppop').innerHTML='<div class="imei-pop">Evidence phone is in flight mode in a Faraday bag. No calls from seized devices.</div>'});
+drawPhone();
+
+/* ---------- SIM ART ---------- */
+function simSVG(){
+  if(S.simSide==='front'){
+    return `<svg viewBox="0 0 856 540" class="sim-svg" role="img" aria-label="SIM card front with ICCID">
+    <rect x="4" y="4" width="848" height="532" rx="34" fill="#e8251a"/>
+    <text x="50" y="92" fill="#fff" font-family="Inter Tight,sans-serif" font-weight="700" font-size="56">NAVTEL</text>
+    <text x="50" y="130" fill="#fff" font-family="Inter,sans-serif" font-size="22" opacity=".9">4G USIM · fictional operator</text>
+    <rect x="430" y="150" width="250" height="150" rx="16" fill="#fff" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".35"/>
+    <rect x="454" y="168" width="202" height="114" rx="12" fill="none" stroke="#fff" stroke-dasharray="8 6" opacity=".8"/>
+    <rect x="477" y="180" width="156" height="90" rx="10" fill="#fff" opacity=".18"/>
+    <g transform="translate(497,190)"><rect width="116" height="70" rx="10" fill="#d9b44a" stroke="#8a6914" stroke-width="2"/>
+      <path d="M0 23H40M0 47H40M76 23H116M76 47H116M40 0V70M76 0V70M40 35H76" stroke="#8a6914" stroke-width="2"/></g>
+    <text x="440" y="330" fill="#fff" font-family="Inter,sans-serif" font-size="18">dashed lines: mini / micro / nano break-out</text>
+    <text x="50" y="430" fill="#fff" font-family="JetBrains Mono,monospace" font-size="38" letter-spacing="3">8991 9770 2611 0004 526</text>
+    <text x="50" y="475" fill="#fff" font-family="Inter,sans-serif" font-size="22">ICCID printed on the card</text>
+    </svg>`;
+  }
+  const rev=S.scr;
+  return `<svg viewBox="0 0 856 540" class="sim-svg" role="img" aria-label="Carrier card back with PIN and PUK panel">
+  <rect x="4" y="4" width="848" height="532" rx="34" fill="#f2f2ee" stroke="#999"/>
+  <text x="50" y="80" fill="#111" font-family="Inter Tight,sans-serif" font-weight="700" font-size="40">Your Navtel SIM</text>
+  <text x="50" y="125" fill="#444" font-family="Inter,sans-serif" font-size="22">Keep this card. You will need the PUK if your SIM gets blocked.</text>
+  <text x="50" y="215" fill="#111" font-family="Inter,sans-serif" font-size="26">PIN1 (default):</text>
+  <text x="300" y="215" fill="#111" font-family="JetBrains Mono,monospace" font-size="32">0000</text>
+  <text x="430" y="215" fill="#777" font-family="Inter,sans-serif" font-size="20">(changed by user)</text>
+  <text x="50" y="305" fill="#111" font-family="Inter,sans-serif" font-size="26">PUK1:</text>
+  <rect x="290" y="262" width="330" height="62" rx="8" fill="${rev?'#fff':'#a7adb2'}" stroke="#777"/>
+  <text x="310" y="305" fill="${rev?'#e8251a':'#8d9398'}" font-family="JetBrains Mono,monospace" font-size="34" font-weight="600">${rev?'4712 0983':'SCRATCH HERE'}</text>
+  <text x="50" y="400" fill="#111" font-family="JetBrains Mono,monospace" font-size="24">ICCID 8991977026110004526</text>
+  <text x="50" y="450" fill="#444" font-family="Inter,sans-serif" font-size="20">3 wrong PINs block the SIM. 10 wrong PUKs disable it for good.</text>
+  </svg>`;
+}
+function drawSim(){
+  $('simArt').innerHTML=simSVG();
+  $('simFront').setAttribute('aria-pressed',S.simSide==='front');$('simBack').setAttribute('aria-pressed',S.simSide==='back');
+  $('simFront').classList.toggle('pri',S.simSide==='front');$('simBack').classList.toggle('pri',S.simSide==='back');
+  $('scratch').textContent=S.scr?'PUK revealed':'Scratch to reveal PUK';
+  $('simCap').textContent=S.simSide==='front'?'The SIM was cut from this full-size card. The chip holds the IMSI, the secret key Ki, phonebook, SMS and network data.':'Found in the suspect\'s wallet. Operators print the PUK here; police can also get it from the operator.';
+}
+$('simFront').addEventListener('click',()=>{S.simSide='front';drawSim();save()});
+$('simBack').addEventListener('click',()=>{S.simSide='back';drawSim();save()});
+$('scratch').addEventListener('click',()=>{S.scr=true;S.simSide='back';drawSim();save()});
+// barcode on ESN label
+{let x=300,h='';const pat='1011001110100101101100101011100110101101';for(const b of pat){if(b==='1')h+=`<rect x="${x}" y="130" width="4" height="30" fill="#111"/>`;x+=5}document.getElementById('barcode').innerHTML=h}
+
+/* ---------- FORENSIC TOOL ---------- */
+const DEVS=[['sim','Evidence C · SIM card','Navtel USIM · via SIM reader'],['hA','Evidence A · Handset','Kestrel K5 · via USB cable'],['hB','Evidence B · Handset','Orbit C120 · CDMA · via cable']];
+function drawDevs(){
+  const T=S.tool;
+  $('devlist').innerHTML=DEVS.map(([id,t,s])=>`<button class="dev" data-d="${id}" aria-pressed="${T.dev===id}">${t}<small>${s}${T.stage[id]==='done'?' · extracted':''}</small></button>`).join('');
+  $('conn').textContent=T.dev?DEVS.find(d=>d[0]===T.dev)[2].split('via ')[1]+' connected':'Nothing connected';
+}
+$('devlist').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.tool.dev=b.dataset.d;S.tool.view='info';drawTool();save()});
+
+const LOGS={
+ sim:['Reading EF_ICCID (2FE2) .......... OK','Reading EF_IMSI (6F07) ........... OK','Reading EF_SPN (6F46) ............ OK','Reading EF_MSISDN (6F40) ......... OK','Reading EF_LOCI (6F7E) ........... OK','Reading EF_ADN phonebook (6F3A) .. 6 of 250 used','Reading EF_SMS (6F3C) ............ 5 of 30 records','  record 4 status 00 (free): data still present, RECOVERED','Reading EF_LND last dialled ...... 3 entries','Reading EF_FDN fixed dialling .... not enabled','Ki (secret auth key) ............. NOT READABLE by design','Computing SHA-256 of extraction ... done'],
+ hA:['Detecting device over USB ........ Kestrel K5','Reading device identifiers ....... IMEI 352911064827134','Checking IMEI Luhn digit ......... valid','Reading call logs ................ 3 entries','Reading media ..................... 1 relevant photo','Reading browser history .......... 1 relevant entry','Computing SHA-256 ................ done'],
+ hB:['Detecting device ................. Orbit C120 (CDMA)','Reading ESN ...................... 9F3A21C7','Reading NAM (MDN / MIN) .......... +91 90000 77340','No SIM / R-UIM present ........... identity is in handset','Reading call history ............. 2 entries','Computing SHA-256 ................ done']};
+let timer=null;
+function extract(id){S.tool.stage[id]='run';drawTool().then(()=>extractLines(id))}
+async function sha(obj){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(obj)));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'(hash not available in this browser)'}
+}
+const tbl=(head,rows,cls='stack')=>`<div class="scroll"><table class="${cls}"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const kv=pairs=>`<div class="kv">${pairs.map(([k,v])=>`<div>${k}</div><div class="mono">${v}</div>`).join('')}</div>`;
+
+function resultViews(id){
+  if(id==='sim')return{
+   info:['Card info',kv([['ICCID',SIM.iccid],['IMSI',SIM.imsi+' → MCC 404 (India) · MNC 77 (Navtel) · MSIN 0123456789'],['MSISDN (own number)',SIM.msisdn],['Service provider (SPN)',SIM.spn],['Card type',SIM.phase],['PIN status','Changed by user · PUK used during exam']])+`<div class="teach">The <b>ICCID</b> identifies the plastic card. The <b>IMSI</b> identifies the subscriber to the network, and the operator maps it to the customer's KYC record and phone number.</div>`],
+   adn:['Phonebook',tbl(['Slot','Name','Number'],SIM.adn.map(r=>r.map(esc).map((c,i)=>r[1]==='Guddu'&&i?`<span class="hl">${c}</span>`:c)))+`<div class="teach">Contacts saved to the SIM (EF_ADN) travel with the card into any phone. Contacts saved to phone memory don't.</div>`],
+   sms:['SMS',tbl(['Rec','Status byte','Dir','Party','Time','Text'],SIM.sms.map(r=>r.map((c,i)=>r[1].includes('DELETED')?`<span class="hl">${esc(c)}</span>`:esc(c))))+`<div class="teach">Record 4 was <b>deleted</b>. The phone only changed its status byte to 00 ("free"), so the 176-byte record still held the old text until something overwrote it. That's why forensic tools read every record, not just the used ones.</div>`],
+   lnd:['Last dialled',tbl(['#','Number'],SIM.lnd.map(r=>r.map(esc)))+`<div class="teach">EF_LND stores recent outgoing numbers on the SIM itself.</div>`],
+   loci:['Location (LOCI)',kv([['TMSI',SIM.tmsi],['LAI',SIM.lai+' (MCC-MNC-LAC)'],['LAC 4120','Lakeview Market area'],['Update status','Updated']])+`<div class="teach">EF_LOCI keeps the <b>last location area</b> the SIM registered in. LAC 4120 covers Lakeview Market, not Sector 9. The <b>TMSI</b> is a temporary ID the network uses over the air so the real IMSI isn't broadcast.</div>`]};
+  if(id==='hA')return{
+   info:['Device info',kv([['Model',HA.model],['IMEI',HA.imei],['TAC (type allocation)',HA.tac+' → identifies make and model'],['Serial',HA.sn],['Check digit','4 (Luhn valid)'],['OS',HA.os],['Radio',HA.net]])+`<div class="teach">The IMEI is in the handset. If the SIM moves to another phone, the CDR shows a new IMEI next to the same IMSI. Here the CDR's IMEI matches this handset.</div>`],
+   calls:['Call log',tbl(['Type','Party','Time','Duration'],HA.calls.map(r=>r.map(esc)))],
+   extra:['Media & web',tbl(['Kind','Item','Time','Note'],HA.extra.map(r=>r.map(esc)))+`<div class="teach">A photo of the target's back gate taken the evening before shows planning (reconnaissance).</div>`]};
+  return{
+   info:['Device info',kv([['Model',HB.model],['ESN (hex)',HB.esnH],['ESN (decimal)',HB.esnD],['MDN (phone number)',HB.mdn],['MIN',HB.min],['Network',HB.net],['Subscriber (operator reply)','"Amit Kumar": forged ID, prepaid']])+`<div class="teach">A CDMA phone has <b>no SIM</b> here: its identity is the <b>ESN</b>, and the operator programs the number into the handset. Newer CDMA phones use the longer MEID.</div>`],
+   calls:['Call log',tbl(['Type','Party','Time','Duration'],HB.calls.map(r=>r.map(esc)))+`<div class="teach"><span class="hl">+91 90000 63308</span> is the night guard Suresh's number. A call at 00:58, 42 minutes before the break-in, and one back at 01:47.</div>`]};
+}
+async function drawTool(){
+  drawDevs();const T=S.tool,id=T.dev,m=$('tmain');
+  if(!id){m.innerHTML=`<h3>Select an evidence item</h3><p>Start with <b>Evidence C, the SIM card</b>. In the real lab you'd put it in a SIM card reader. The tool reads the card's file system (MF → DF → EF files).</p><div class="teach">Rule one of mobile forensics: isolate the device from the network (flight mode or a Faraday bag) so nothing new arrives and nothing can be wiped remotely.</div>`;return}
+  const st=T.stage[id];
+  if(id==='sim'&&(!st||st==='pin'||st==='puk'||st==='dead')){
+    if(!st){m.innerHTML=`<h3>SIM card detected</h3>${kv([['ICCID (no PIN needed)',SIM.iccid],['Operator','Navtel (from ICCID issuer 977)'],['PIN protection','Enabled']])}<div class="teach">Even a locked SIM gives up its ICCID. Everything else (IMSI, phonebook, SMS) needs the PIN.</div><div><button class="pri" id="goPin">Unlock and extract</button></div>`;
+      $('goPin').onclick=()=>{T.stage.sim='pin';drawTool();save()};return}
+    if(st==='dead'){m.innerHTML=`<div class="alert"><b>SIM permanently blocked.</b> 10 wrong PUK attempts. The card can't be unlocked. In a real case the evidence is now lost and the operator can only issue a new SIM.</div><button id="rst">Reset simulation</button>`;$('rst').onclick=()=>{T.stage.sim=undefined;T.pinLeft=3;T.pukLeft=10;drawTool();save()};return}
+    const isPuk=st==='puk',left=isPuk?T.pukLeft:T.pinLeft,max=isPuk?10:3;
+    m.innerHTML=`<h3>${isPuk?'PIN blocked: enter PUK':'Enter SIM PIN'}</h3>
+    ${isPuk?`<div class="alert">Three wrong PINs have blocked the SIM. You now need the 8-digit <b>PUK</b> (Personal Unblocking Key) from the carrier card or the operator.</div>`:`<p>The suspect won't give the PIN. Each wrong attempt uses one try.</p>`}
+    <div><span class="note" style="color:#9aa6af">Attempts left: ${left} of ${max}</span><div class="dots">${Array.from({length:max},(_,i)=>`<i class="${i<left?'':'u'}"></i>`).join('')}</div></div>
+    <form id="pf" style="display:flex;gap:10px;flex-wrap:wrap"><input id="pv" inputmode="numeric" maxlength="${isPuk?8:8}" autocomplete="off" aria-label="${isPuk?'PUK':'PIN'}" placeholder="${isPuk?'8 digits':'4–8 digits'}"><button class="pri">Submit</button></form>
+    <p id="pmsg" aria-live="polite"></p>
+    ${isPuk?`<div class="teach">Hint: the PUK is on the carrier card in the Evidence tab. Ten wrong PUKs kill the SIM for good.</div>`:`<div class="teach">Try a few guesses like 1234 or 0000 and watch the counter drop.</div>`}`;
+    $('pf').onsubmit=e=>{e.preventDefault();const v=$('pv').value.replace(/\D/g,'');
+      if(!isPuk){if(v===SIM.pin){extract('sim');return}T.pinLeft--;if(T.pinLeft<=0){T.stage.sim='puk'}save();drawTool();if(T.pinLeft>0)$('pmsg').textContent='Wrong PIN.';return}
+      if(v===SIM.puk){m.innerHTML=`<div class="okb">PUK accepted. SIM unblocked and a new PIN set by the examiner. This step is written into the case notes.</div><div class="prog"><i id="pg"></i></div><div class="log" id="log"></div>`;T.stage.sim='run';save();setTimeout(()=>extractLines('sim'),700);return}
+      T.pukLeft--;if(T.pukLeft<=0)T.stage.sim='dead';save();drawTool();if(T.pukLeft>0)$('pmsg').textContent='Wrong PUK.'};
+    return}
+  if(!st&&id!=='sim'){m.innerHTML=`<h3>${id==='hA'?'Kestrel K5 connected':'Orbit C120 connected'}</h3><p>${id==='hA'?'Phone is in flight mode. USB connection authorised for logical extraction.':'Basic CDMA phone on a manufacturer data cable.'}</p><div><button class="pri" id="goX">Start extraction</button></div>`;$('goX').onclick=()=>extract(id);return}
+  if(st==='run'){m.innerHTML=`<h3>Extracting…</h3><div class="prog"><i id="pg"></i></div><div class="log" id="log"></div>`;return}
+  // done
+  const V=resultViews(id);if(!V[T.view])T.view='info';
+  const data=id==='sim'?SIM:id==='hA'?HA:HB;
+  const h=await sha(data);
+  m.innerHTML=`<div class="rtabs">${Object.entries(V).map(([k,[t]])=>`<button data-v="${k}" aria-pressed="${T.view===k}">${t}</button>`).join('')}<button data-v="rep" aria-pressed="${T.view==='rep'}">Hash & report</button></div>
+  <div id="rv"></div>`;
+  $('rv').innerHTML=T.view==='rep'?`${kv([['Evidence item',DEVS.find(d=>d[0]===id)[1]],['SHA-256 of extraction',h]])}<div class="teach">The hash is a digital fingerprint. Re-hashing the extraction later must give the same value, which shows in court that the data hasn't been changed.</div><div><button id="cpy">Copy report text</button> <span id="cpm" class="note" style="color:#9aa6af"></span></div><div id="report"></div>`:V[T.view][1];
+  m.querySelector('.rtabs').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;T.view=b.dataset.v;drawTool();save()};
+  if(T.view==='rep'){const txt=report(id,h);$('report').textContent=txt;$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('cpm').textContent='Copied'}catch(e){$('cpm').textContent='Copy blocked: select the text and copy it'}}}
+}
+function extractLines(id){const T=S.tool,lines=LOGS[id];let i=0;clearInterval(timer);
+  timer=setInterval(()=>{if(!$('log')){clearInterval(timer);T.stage[id]='done';save();return}i++;$('log').textContent=lines.slice(0,i).join('\n');$('log').scrollTop=1e6;$('pg').style.width=(i/lines.length*100)+'%';
+  if(i>=lines.length){clearInterval(timer);T.stage[id]='done';T.view='info';setTimeout(()=>{drawTool();save()},400)}},380)}
+function report(id,h){
+  const head=`PHONESCOPE FORENSIC (CLASSROOM SIMULATOR) - EXTRACTION REPORT\nCase: FIR 412/2026, Navpur Police   Examiner: Cyber Cell\nDate of exam: 12-11-2026\n`;
+  if(id==='sim')return head+`Item: Evidence C - SIM card (Navtel USIM)\nICCID: ${SIM.iccid}\nIMSI: ${SIM.imsi} (MCC 404, MNC 77, MSIN 0123456789)\nMSISDN: ${SIM.msisdn}\nLOCI: TMSI ${SIM.tmsi}, LAI ${SIM.lai}\nAccess: PIN unknown; blocked after 3 attempts; unblocked with PUK from carrier card.\nPhonebook: ${SIM.adn.length} entries incl. "Guddu" +91 90000 55213\nSMS: 5 records, 1 deleted record recovered (02:31, re: Sector 4 godown)\nLast dialled: ${SIM.lnd.length} entries\nSHA-256: ${h}\n`;
+  if(id==='hA')return head+`Item: Evidence A - Kestrel K5 handset\nIMEI: ${HA.imei} (Luhn valid)\nCalls: outgoing to +91 90000 55213 at 01:09 (42 s)\nMedia: IMG_2041.jpg back gate, 11-11 18:20\nSHA-256: ${h}\n`;
+  return head+`Item: Evidence B - Orbit C120 CDMA handset\nESN: ${HB.esnH} / ${HB.esnD}\nMDN: ${HB.mdn}\nCalls: to/from +91 90000 63308 (guard) at 00:58 and 01:47\nSHA-256: ${h}\n`;
+}
+
+/* ---------- CDR ---------- */
+function drawCDR(){
+  const rows=S.cdr==='A'?CDR_A:CDR_B;
+  const imei=S.cdr==='A'?'352911064827134':'ESN 9F3A21C7',ident=S.cdr==='A'?'404770123456789':'MDN 9000077340';
+  $('cdrT').className='stack';
+  $('cdrT').innerHTML=`<thead><tr><th>#</th><th>Time (12-11)</th><th>Type</th><th>Other party</th><th>Duration / volume</th><th>${S.cdr==='A'?'IMEI':'ESN'}</th><th>${S.cdr==='A'?'IMSI':'MDN'}</th><th>Cell / LAC</th><th>Tower</th><th>MSC</th><th>Net</th></tr></thead><tbody>${rows.map((r,i)=>{const t=TW[r[4]];const hm=r[0].slice(0,5),crime=hm>='01:09'&&hm<='01:52';return`<tr data-i="${i}" class="${crime?'crime':''} ${S.sel===i?'sel':''}"><td>${i+1}</td><td class="mono">${r[0]}</td><td><span class="ty">${r[1]}</span></td><td class="mono">${r[2]}</td><td>${r[3]}</td><td class="mono">${imei}</td><td class="mono">${ident}</td><td class="mono">${t[3]}</td><td>${t[2]}</td><td class="mono">${S.cdr==='A'?'MSC-NVP-01':'MSC-ORB-02'}</td><td>${r[5]}</td></tr>`}).join('')}</tbody>`;
+  $('cdrA').setAttribute('aria-pressed',S.cdr==='A');$('cdrB').setAttribute('aria-pressed',S.cdr==='B');
+  drawMap();
+}
+$('cdrT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;S.sel=+tr.dataset.i;drawCDR();save()});
+$('cdrA').onclick=()=>{S.cdr='A';S.sel=-1;drawCDR();save()};$('cdrB').onclick=()=>{S.cdr='B';S.sel=-1;drawCDR();save()};
+function drawMap(){
+  const rows=S.cdr==='A'?CDR_A:CDR_B;
+  const ink=getComputedStyle(document.body).color;
+  let pts=[];rows.forEach(r=>{const t=TW[r[4]];const last=pts[pts.length-1];if(!last||last[2]!==r[4])pts.push([t[0],t[1],r[4]])});
+  const selT=S.sel>=0?rows[S.sel]?.[4]:null;
+  let h=`<rect x="0" y="0" width="600" height="380" fill="none"/>
+  <path d="M0 250 Q200 180 340 190 T600 120" stroke="${ink}" stroke-opacity=".15" stroke-width="18" fill="none"/>
+  <text x="18" y="240" font-size="12" fill="${ink}" opacity=".55" font-family="Inter">Ring Road</text>
+  <rect x="395" y="70" width="80" height="40" rx="4" fill="#e8251a" opacity=".15"/><text x="400" y="66" font-size="12" fill="#e8251a" font-family="Inter" font-weight="600">Jewellery shop</text>
+  <rect x="412" y="82" width="14" height="14" fill="#e8251a"/>`;
+  Object.entries(TW).forEach(([k,t])=>{const on=k===selT;h+=`<circle cx="${t[0]}" cy="${t[1]}" r="${on?70:55}" fill="${on?'#e8251a':ink}" fill-opacity="${on?.18:.06}"/>`});
+  if(pts.length>1)h+=`<polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#e8251a" stroke-width="3" stroke-dasharray="8 6"/>`;
+  Object.entries(TW).forEach(([k,t])=>{const on=k===selT;h+=`<g><path d="M${t[0]} ${t[1]-18}L${t[0]-9} ${t[1]+8}H${t[0]+9}Z" fill="${on?'#e8251a':ink}"/><circle cx="${t[0]}" cy="${t[1]-20}" r="4" fill="${on?'#e8251a':ink}"/><text x="${t[0]}" y="${t[1]+26}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}" font-family="Inter">${t[2]}</text><text x="${t[0]}" y="${t[1]+42}" text-anchor="middle" font-size="11" fill="${ink}" opacity=".7" font-family="JetBrains Mono">${t[3]}</text></g>`});
+  pts.forEach((p,i)=>{h+=`<circle cx="${p[0]+16}" cy="${p[1]-26}" r="11" fill="#e8251a"/><text x="${p[0]+16}" y="${p[1]-22}" text-anchor="middle" font-size="12" fill="#fff" font-weight="700" font-family="Inter">${i+1}</text>`});
+  $('map').innerHTML=h;
+}
+
+/* ---------- NETWORK ---------- */
+const N={ms:[20,190,'Handset + SIM','IMEI · IMSI'],bts:[170,190,'BTS','cell tower'],bsc:[310,190,'BSC','base station ctrl'],msc:[460,190,'MSC + VLR','switching'],hlr:[460,60,'HLR / AuC','subscriber DB'],smsc:[610,60,'SMSC','SMS centre'],cdr:[610,190,'Billing / CDR','records'],pstn:[610,300,'Other networks','PSTN / operators'],sgsn:[310,330,'SGSN → GGSN','GPRS/EDGE core'],net:[460,330,'Internet','data'],cbts:[170,390,'CDMA BTS','Orbitel'],cmsc:[460,400,'CDMA MSC','Orbitel']};
+const L=[['ms','bts'],['bts','bsc'],['bsc','msc'],['msc','hlr'],['msc','smsc'],['msc','cdr'],['msc','pstn'],['smsc','hlr'],['bsc','sgsn'],['sgsn','net'],['ms','cbts'],['cbts','cmsc'],['cmsc','pstn']];
+const INFO={
+ ms:['Handset + SIM','The handset has the <b>IMEI</b>. The SIM holds the <b>IMSI</b> and secret key Ki. On switch-on, the SIM proves its identity to the network and gets a temporary TMSI.'],
+ bts:['BTS (cell tower)','The Base Transceiver Station is the radio mast. Each has a <b>Cell ID</b>, grouped into a Location Area (LAC). The cell that served a call is what shows up in the CDR.'],
+ bsc:['BSC','The Base Station Controller manages several BTSs and hands calls over between cells as the phone moves.'],
+ msc:['MSC (Mobile Switching Centre)','The heart of the GSM core. It sets up and routes calls and SMS, tracks where subscribers are (with the VLR) and connects to other networks. <b>Every call and SMS it handles produces a CDR.</b>'],
+ hlr:['HLR / AuC','The Home Location Register is the master subscriber database (IMSI ↔ phone number, services, current MSC). The Authentication Centre holds a copy of each SIM\'s Ki to check it.'],
+ smsc:['SMSC','The Short Message Service Centre stores and forwards SMS. If the receiving phone is off, the SMSC keeps the message and tries again later.'],
+ cdr:['Billing / CDR','The MSC writes a Call Detail Record for each event: A-party, B-party, time, duration, IMSI, IMEI, first and last cell. Police get these from the operator through a legal request.'],
+ pstn:['Other networks','Landlines (PSTN) and other operators. Calls between a GSM and a CDMA operator pass through interconnects here.'],
+ sgsn:['SGSN / GGSN','The packet core for GPRS and <b>EDGE</b> data. EDGE upgraded GSM radio to carry data faster (2.75G, up to a few hundred kbps). Data sessions show up in records too.'],
+ net:['Internet','Where the EDGE data went: the 01:31 map lookup of the back lane.'],
+ cbts:['CDMA BTS','In CDMA, all phones in a cell share the same frequency at the same time, each separated by a unique code. The handset is identified by its <b>ESN/MEID</b>.'],
+ cmsc:['CDMA MSC','CDMA networks have their own MSC that switches calls and writes CDRs, this time with the ESN and MDN instead of the IMEI and IMSI.']};
+const TR={
+ call:[['ms','Handset A dials Guddu at 01:09. The SIM is already authenticated, so the network knows the IMSI behind the TMSI.'],['bts','Cell 12093, Lakeview Market, picks up the signal. That cell ID goes into the record.'],['bsc','The BSC assigns a radio channel (GSM splits each frequency into time slots, TDMA).'],['msc','MSC-NVP-01 checks the VLR, finds Guddu\'s number and routes the call.'],['cdr','Call ends after 42 s. The MSC writes the CDR: 01:09:33, MOC, 42 s, IMSI, IMEI, cell 12093.']],
+ sms:[['pstn','Guddu sends "Gaadi 1:15 pe back gate…".'],['smsc','The SMSC stores the message (up to 160 characters).'],['hlr','The SMSC asks the HLR which MSC is serving Rohan\'s IMSI right now.'],['msc','The MSC pages Handset A in location area 4120.'],['bts','Delivered over Lakeview Market cell 12093.'],['ms','The SMS is saved on the SIM in EF_SMS (record 2).'],['cdr','An SMS-MT record is written at 01:12:08.']],
+ data:[['ms','At 01:31 the phone opens a map. The status bar shows "E" for EDGE.'],['bts','Same cell 12093.'],['bsc','The BSC sends packet data away from the voice path.'],['sgsn','The SGSN/GGSN handle the EDGE session and log its time and volume (0.4 MB).'],['net','The request reaches the internet.']],
+ cdma:[['ms','Handset B, the CDMA burner, calls the guard at 00:58.'],['cbts','The Orbitel CDMA tower near Lakeview carries it. Users are separated by codes, not time slots.'],['cmsc','The CDMA MSC switches the call and writes a CDR with ESN 9F3A21C7.'],['pstn','The call crosses to the guard\'s operator. That\'s how the guard Suresh is connected to the case.']]};
+function drawNet(on=[],lk=[]){
+  let h='';const c=k=>[N[k][0]+65,N[k][1]+24];
+  L.forEach(([a,b])=>{const A=c(a),B=c(b);const o=lk.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));h+=`<line class="lk ${o?'on':''}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`});
+  Object.entries(N).forEach(([k,[x,y,t,s]])=>{h+=`<g class="n ${on.includes(k)?'on':''}" data-n="${k}" tabindex="0" role="button" aria-label="${t}"><rect x="${x}" y="${y}" width="130" height="48" rx="8"/><text x="${x+10}" y="${y+21}">${t}</text><text class="s" x="${x+10}" y="${y+38}">${s}</text></g>`});
+  $('net').innerHTML=h;
+}
+let trT=null;
+function runTrace(name){
+  clearTimeout(trT);const st=TR[name];let i=0;
+  const step=()=>{const path=st.slice(0,i+1).map(s=>s[0]);const lk=[];for(let j=1;j<path.length;j++)lk.push([path[j-1],path[j]]);drawNet([st[i][0]],lk);
+    $('ninfo').innerHTML=`<p class="note">Step ${i+1} of ${st.length}</p><h3>${INFO[st[i][0]][0]}</h3><p>${st[i][1]}</p>`;i++;if(i<st.length)trT=setTimeout(step,2600)};
+  step();
+}
+document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>runTrace(b.dataset.tr));
+const pickNode=e=>{const g=e.target.closest('[data-n]');if(!g)return;clearTimeout(trT);const k=g.dataset.n;drawNet([k]);$('ninfo').innerHTML=`<h3>${INFO[k][0]}</h3><p>${INFO[k][1]}</p>`};
+$('net').addEventListener('click',pickNode);$('net').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickNode(e)}});
+drawNet();
+
+/* ---------- CONCEPTS ---------- */
+const C=[
+ ['SIM','Subscriber Identity Module','A smart card with its own processor and file system (MF → DF → EF files). It holds the IMSI, the secret key Ki, phonebook, SMS, last-dialled numbers and last location. Ki can never be read out, even by forensic tools.','Rohan\'s Navtel SIM gave us the phonebook, 5 SMS (one recovered after deletion) and his last location area.'],
+ ['IMSI','International Mobile Subscriber Identity','Up to 15 digits: MCC (country, 3) + MNC (operator, 2–3) + MSIN (subscriber). Stored on the SIM and in the operator\'s HLR. Identifies the subscriber, not the phone. Rarely sent over the air: a temporary TMSI is used instead.','404 77 0123456789 → India, Navtel, Rohan\'s account. It appears in every row of the CDR.'],
+ ['ICCID','Integrated Circuit Card ID','19–20 digit serial number of the SIM card itself. Starts with 89 (telecom), then the country code, issuer ID, card serial and a Luhn check digit. Printed on the card and readable without the PIN.','8991977026110004526, read from the locked SIM before the PIN prompt.'],
+ ['ESN','Electronic Serial Number','32-bit identifier burned into CDMA (and older analogue) handsets. Written as 8 hex digits, or 11 decimal digits. Replaced by the 56-bit MEID once ESNs ran out.','Handset B: 9F3A21C7. Tied the burner phone to the call with the guard.'],
+ ['IMEI','International Mobile Equipment Identity','15 digits on GSM/3G/4G/5G handsets: TAC (8, make and model) + serial (6) + Luhn check digit (1). Shown by dialling *#06#. Used to block stolen phones (India\'s CEIR system).','352911064827134 on Handset A, and the same IMEI in the CDR. The SIM was in this phone during the crime.'],
+ ['PUK','PIN Unblocking Key','8-digit code that unblocks a SIM after 3 wrong PINs. Printed on the SIM carrier card and known to the operator. 10 wrong PUK entries disable the SIM permanently.','47120983 from the carrier card in Rohan\'s wallet unlocked his SIM.'],
+ ['MSC','Mobile Switching Centre','The core switch of a mobile network. It routes calls and SMS, handles handovers and roaming with the VLR and HLR, connects to other networks, and generates the CDRs.','MSC-NVP-01 handled every event in Rohan\'s CDR.'],
+ ['SMS','Short Message Service','Text up to 160 characters (140 bytes), sent store-and-forward through the SMSC. Can be stored on the SIM (EF_SMS, usually 10–50 slots) or in phone memory.','"Gaadi 1:15 pe back gate", plus the deleted godown SMS recovered from SIM record 4.'],
+ ['CDMA','Code Division Multiple Access','All users share the same frequency at the same time, each separated by a unique code (spread spectrum). Used by IS-95 and CDMA2000. Handsets are identified by ESN/MEID, often with no SIM. CDMA networks have largely been switched off worldwide.','Handset B ran on the fictional Orbitel CDMA network.'],
+ ['GSM','Global System for Mobile Communications','2G standard. Splits frequencies into time slots (TDMA + FDMA). Introduced the SIM card, so the subscriber is separate from the handset. In India, mainly 900 and 1800 MHz.','Rohan\'s SIM and Handset A ran on the Navtel GSM network.'],
+ ['EDGE','Enhanced Data rates for GSM Evolution','A "2.75G" upgrade to GSM data using better modulation. Up to roughly 236–384 kbps in practice. Shown as "E" in a phone\'s status bar.','The 01:31 map lookup went over EDGE, logged as a DATA record.'],
+ ['SIM cards','Types and sizes','Full-size 1FF (85.6×54 mm), mini 2FF (25×15), micro 3FF (15×12), nano 4FF (12.3×8.8), embedded MFF2 and eSIM (a chip soldered into the phone, profile downloaded). All hold the same kind of data.','Navtel\'s card had break-out lines for mini, micro and nano.'],
+ ['CDR','Call Detail Record','The operator\'s record of each call, SMS or data session: A and B party, date and time, duration, IMSI, IMEI, cell ID/LAC, MSC. Shows the serving tower, not exact GPS. Obtained by legal request.','Placed Rohan\'s SIM and handset at Lakeview Market from 01:09 to 01:52.']];
+$('cgrid').innerHTML=C.map(([t,f,d,c])=>`<div class="cc"><h3>${t}<small>${f}</small></h3><p>${d}</p>${t==='SIM cards'?`<div class="sizes">${[['1FF',86,54],['2FF',25,15],['3FF',15,12],['4FF',12.3,8.8]].map(([n,w,h])=>`<div><span style="width:${w*1.2}px;height:${h*1.2}px"></span>${n}</div>`).join('')}</div>`:''}${t==='CDMA'?`<div class="bars"><div class="bar">GSM <i style="width:60%">time slots per user</i></div><div class="bar">CDMA <i style="width:100%">same time, unique code</i></div></div>`:''}<div class="case"><b>In the case:</b> ${c}</div></div>`).join('');
+
+function luhnOk(s){let t=0;[...s].reverse().forEach((c,i)=>{let d=+c;if(i%2){d*=2;if(d>9)d-=9}t+=d});return t%10===0}
+function drawLuhn(){const v=$('luhnIn').value.replace(/\D/g,'');let msg;
+  if(v.length<8)msg='Type at least 8 digits.';
+  else{const ok=luhnOk(v);const kind=v.length===15?'IMEI (15 digits)':v.startsWith('89')?'ICCID (starts with 89)':v.length+' digits';msg=`<b style="color:${ok?'var(--ok)':'var(--red)'}">${ok?'Valid check digit':'Invalid check digit'}</b> · ${kind}`}
+  $('luhnOut').innerHTML=msg}
+function drawImsi(){const v=$('imsiIn').value.replace(/\D/g,'');const mcc=v.slice(0,3);const three=['310','311','312','313','316','302','334'].includes(mcc)?3:2;const mnc=v.slice(3,3+three),msin=v.slice(3+three);
+  const ctry={'404':'India','405':'India','310':'USA','234':'UK','460':'China','262':'Germany','505':'Australia'}[mcc]||'look up MCC';
+  $('imsiOut').innerHTML=v.length<6?'<span class="note">Type an IMSI</span>':`<span class="c1">${esc(mcc)}<small>MCC · ${ctry}</small></span><span class="c2">${esc(mnc)}<small>MNC · operator</small></span><span class="c3">${esc(msin)||'—'}<small>MSIN · subscriber</small></span>`}
+$('luhnIn').addEventListener('input',drawLuhn);$('imsiIn').addEventListener('input',drawImsi);drawLuhn();drawImsi();
+
+/* ---------- QUIZ ---------- */
+const Q=[
+ ['Which identifier belongs to the handset, not the SIM?',['IMSI','ICCID','IMEI','MSISDN'],2,'The IMEI is in the phone (dial *#06#). The IMSI and ICCID are on the SIM.'],
+ ['The ICCID 8991977026110004526 starts with 89 because…',['89 means India','89 is the telecom industry identifier','89 is the operator code','It\'s the check digit'],1,'Every ICCID starts with 89 (telecom). 91 is the country code for India.'],
+ ['In IMSI 404770123456789, what is 404?',['MNC: operator','MCC: country (India)','LAC: location area','TAC: phone model'],1,'MCC 404 is India. 77 is the MNC (operator), the rest is the MSIN.'],
+ ['The SIM blocks after 3 wrong PINs. What unlocks it?',['IMEI','PUK','ICCID','Ki'],1,'The 8-digit PUK. Ten wrong PUKs disable the SIM for good.'],
+ ['Which network element switches calls and generates CDRs?',['BTS','SMSC','MSC','SIM'],2,'The Mobile Switching Centre routes calls and SMS and writes the CDRs.'],
+ ['Handset B has no SIM. How is it identified?',['IMSI','ESN','ICCID','PUK'],1,'CDMA handsets carry an ESN (or MEID) burned into the phone.'],
+ ['EDGE is…',['A 4G standard','A faster data upgrade to GSM (2.75G)','A type of SIM card','A CDMA code'],1,'Enhanced Data rates for GSM Evolution: faster data on GSM networks.'],
+ ['Why could the deleted SMS be recovered from the SIM?',['The operator kept a copy on the SIM','Deleting only marked the record "free"; the bytes stayed','The SMSC sent it again','SIMs can\'t delete SMS'],1,'The status byte changed to 00, but the text wasn\'t overwritten.'],
+ ['A CDR shows the phone on cell 12093. This proves the phone was…',['At the exact GPS spot of the shop','Inside that tower\'s coverage area','Inside the shop','Switched off'],1,'CDRs give the serving tower, so they place the phone in that cell\'s area, not at an exact point.'],
+ ['Which can a forensic tool NOT read from a SIM?',['Phonebook','ICCID','Ki secret key','Last dialled numbers'],2,'Ki never leaves the SIM. That protects the network\'s authentication.']];
+function drawQuiz(){
+  $('qs').innerHTML=Q.map(([q,o,a,ex],i)=>{const p=S.quiz[i];const done=p!==undefined;return`<div class="q ${done?(p===a?'right':'wrong'):''}"><p>${i+1}. ${q}</p>${o.map((t,j)=>`<label><input type="radio" name="q${i}" data-q="${i}" data-o="${j}" ${p===j?'checked':''}> ${t}</label>`).join('')}${done?`<div class="fb"><b style="color:${p===a?'var(--ok)':'var(--red)'}">${p===a?'Correct.':'Not quite.'}</b> ${ex}</div>`:''}</div>`}).join('');
+  const ans=Object.keys(S.quiz).length,right=Object.entries(S.quiz).filter(([i,p])=>Q[i][2]===p).length;
+  $('scoreTxt').textContent=`${ans} of ${Q.length} answered · ${right} correct`;
+}
+$('qs').addEventListener('change',e=>{const t=e.target;if(!t.dataset.q)return;S.quiz[t.dataset.q]=+t.dataset.o;drawQuiz();save()});
+$('qreset').onclick=()=>{S.quiz={};drawQuiz();save()};
+
+/* ---------- BOOT ---------- */
+function start(d){
+  if(d&&d.tool)S=Object.assign(S,d);
+  for(const k in S.tool.stage)if(S.tool.stage[k]==='run')S.tool.stage[k]='done';
+  drawSim();drawTool();drawCDR();drawQuiz();
+  show(location.hash.slice(1)||S.tab);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
